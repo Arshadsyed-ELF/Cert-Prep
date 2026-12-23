@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+cd /home/ubuntu
+repo=Arshadsyed-ELF/Cert-Prep
+url=https://github.com/$repo.git
+sha=$(git ls-remote "$url" refs/heads/main | cut -f1)
+[[ $sha =~ ^[0-9a-f]{40}$ ]]
+[[ $(cat cert-release/.revision 2>/dev/null || true) != "$sha" ]] || exit 0
+runs=$(curl -fsSL --max-time 30 "https://api.github.com/repos/$repo/actions/runs?event=push&branch=main&head_sha=$sha")
+echo "$runs" | python3 -c 'import json,sys
+runs=[r for r in json.load(sys.stdin)["workflow_runs"] if r["path"]==".github/workflows/cert-prep.yml" and r["head_sha"]==sys.argv[1] and r["event"]=="push" and r["head_branch"]=="main"]
+print("ok" if runs and runs[0]["conclusion"]=="success" else "waiting")' "$sha" | grep -qx ok || exit 0
+stage=$(mktemp -d /home/ubuntu/cert-stage.XXXXXXXX)
+trap 'rm -rf -- "$stage"' EXIT
+git clone -q --depth 1 --branch main "$url" "$stage"
+cd "$stage"
+[[ $(git rev-parse HEAD) == "$sha" && ! -e backend/.env && ! -e frontend/.env ]]
+(cd frontend && npm ci --no-audit --no-fund && npm run build)
+(cd backend && npm ci --omit=dev --no-audit --no-fund)
+test -s frontend/dist/index.html
+ln -s /home/ubuntu/.config/cert-prep.env backend/.env
+echo "$sha" > .revision
+[[ $(git ls-remote "$url" refs/heads/main | cut -f1) == "$sha" ]]
+sudo /usr/local/sbin/cert-activate "$stage"
+

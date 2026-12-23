@@ -2,7 +2,7 @@ import axios from 'axios';
 
 const api = axios.create({
   // baseURL: import.meta.env.VITE_API_URL,
-  baseURL: 'https://cert-prep-m91f.onrender.com/api',
+  baseURL: '/api',
 });
 
 // Request interceptor to add JWT token to headers

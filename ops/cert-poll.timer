@@ -1,0 +1,7 @@
+[Unit]
+Description=Check GitHub Actions for Cert Prep
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=2min
+[Install]
+WantedBy=timers.target

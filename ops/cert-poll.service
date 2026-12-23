@@ -1,0 +1,9 @@
+[Unit]
+Description=Deploy approved Cert Prep main revision
+After=network-online.target
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/usr/local/bin/cert-poll
+TimeoutStartSec=15min
+Environment=GIT_TERMINAL_PROMPT=0

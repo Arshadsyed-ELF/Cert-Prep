@@ -1,0 +1,36 @@
+#!/bin/bash
+set -euo pipefail
+[[ $1 =~ ^/home/ubuntu/cert-stage\.[a-zA-Z0-9]{8}$ ]]
+cd /home/ubuntu
+web=/var/www/cert-release
+temp=$(mktemp -d /var/www/cert-next.XXXXXXXX)
+cp -r "$1/frontend/dist/." "$temp/"
+chmod -R a+rX "$temp"
+rm -rf -- cert-previous /var/www/cert-previous
+mv cert-release cert-previous
+rollback() {
+  trap - ERR
+  mv cert-release "$1" || true
+  mv cert-previous cert-release
+  if [[ -d /var/www/cert-previous ]]; then
+    mv "$web" "$temp.failed" || true
+    mv /var/www/cert-previous "$web"
+  fi
+  systemctl restart cert-prep-web
+  exit 1
+}
+trap rollback ERR
+mv "$1" cert-release
+systemctl restart cert-prep-web
+for i in {1..30}; do
+  id=$(systemctl show -p InvocationID --value cert-prep-web)
+  if journalctl "_SYSTEMD_INVOCATION_ID=$id" --no-pager | grep -q 'MongoDB connected' && [[ $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5000/api/auth/me) == 401 ]]; then
+    mv "$web" /var/www/cert-previous
+    mv "$temp" "$web"
+    curl -fsS -H 'Host: 43.204.238.241' http://127.0.0.1/ | cmp - "$web/index.html"
+    exit 0
+  fi
+  sleep 1
+done
+rollback
+

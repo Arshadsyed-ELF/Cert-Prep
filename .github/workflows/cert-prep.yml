@@ -1,0 +1,31 @@
+name: Cert Prep CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check backend
+        working-directory: backend
+        run: |
+          npm ci --omit=dev
+          git ls-files -z '*.js' | xargs -0 -n1 node --check
+          node -e "require('bcrypt'); require('./routes/authRoutes'); require('./routes/quizRoutes')"
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          test -s dist/index.html
