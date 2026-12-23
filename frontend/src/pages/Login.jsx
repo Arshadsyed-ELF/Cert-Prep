@@ -26,7 +26,7 @@ const Login = () => {
         <div className="auth-page flex min-h-screen items-center justify-center px-4 py-8 sm:px-6">
             <form onSubmit={handleSubmit} className="auth-card w-full max-w-md p-6 sm:p-9">
                 <Link to="/" className="auth-brand"><span>⌁</span> certprep</Link>
-                <p className="auth-kicker">WELCOME-BACK</p>
+                <p className="auth-kicker">WELCOME BACK</p>
                 <h1>Sign in to continue.</h1>
                 <p className="auth-subtitle">Pick up your certification preparation right where you left off.</p>
                 {error && <p className="auth-error" role="alert">{error}</p>}
